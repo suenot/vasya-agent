@@ -1,0 +1,28 @@
+{
+  "name": "vasya-agent",
+  "version": "0.1.0",
+  "description": "Runs the owner's Claude Code or Codex beside VasyaApp: a loopback terminal host, the screen focus, UI commands and the vasya-ui MCP server.",
+  "type": "module",
+  "license": "Unlicense",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suenot/vasya-agent"
+  },
+  "bin": {
+    "vasya-agent": "src/main.ts"
+  },
+  "scripts": {
+    "start": "bun src/main.ts",
+    "mcp": "bun src/mcp.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.0"
+  }
+}
