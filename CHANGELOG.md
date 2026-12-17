@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- README: the dock opens from the Agent tab on the right edge of VasyaApp (1.3.0), not the sidebar button.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
