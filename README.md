@@ -34,7 +34,7 @@ bun install
 VASYA_MCP_ENTRY=/path/to/vasyaapp/src-tauri/vasya-mcp/dist/index.js bun src/main.ts
 ```
 
-Then open VasyaApp in the browser and press the `>_` button in the sidebar or Ctrl+`.
+Then open VasyaApp in the browser and click the Agent tab on the right edge of the window or press Ctrl+`.
 
 | Variable | Default | Meaning |
 |---|---|---|
