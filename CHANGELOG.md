@@ -5,6 +5,14 @@
 ### Changed
 - README: the dock opens from the Agent tab on the right edge of VasyaApp (1.3.0), not the sidebar button.
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- First-contact language rules and a private file for client language preferences.
+
+### Changed
+- The dock waits for the owner's `отправь` after showing the exact recipient and message.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

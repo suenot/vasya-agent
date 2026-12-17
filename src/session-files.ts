@@ -1,5 +1,5 @@
 /** Per-session files under <home>/sessions/<id>: dir 700, files 600. */
-import { chmod, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +58,9 @@ export async function prepareHome(cfg: Config): Promise<void> {
   await rm(sessionsDir(cfg), { recursive: true, force: true });
   await mkdir(sessionsDir(cfg), { recursive: true, mode: 0o700 });
   await mkdir(workDir(cfg), { recursive: true, mode: 0o700 });
+  const clientLanguages = join(workDir(cfg), "client-languages.txt");
+  await (await open(clientLanguages, "a", 0o600)).close();
+  await chmod(clientLanguages, 0o600);
   await writeFile(join(workDir(cfg), "AGENTS.md"), "# VasyaApp agent dock\n\n" + DOCK_RULES + "\n");
 }
 

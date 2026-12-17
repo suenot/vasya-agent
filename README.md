@@ -57,7 +57,8 @@ The terminal is a shell on your computer, so every route is closed to anyone but
 - The WebSocket checks Host and Origin, then takes a one-use ticket that lives 30 s, issued over the checked HTTP route.
 - Each session gets its own vasya-server agent key with these scopes only: `accounts:read`, `chats:read`, `messages:read`, `messages:send`, `folders:read`, valid 12 hours. Edit, delete, forward, folders and account changes are out of reach; Claude Code also has those tools hidden. The key is revoked when the session ends. vasya-server keeps revoked keys in its list, marked revoked.
 - Secrets live in `sessions/<id>/session.json` (mode 600) and reach the MCP servers through that file, never through the command line or the prompt. The folder is wiped at start, so nothing outlives a crash.
-- Claude Code asks you before every send (permission prompt); reading tools are pre-approved. Codex follows its own approval mode.
+- Before sending, the dock shows the exact recipient and text and waits for the owner to reply `отправь`. Claude Code also asks in its permission prompt. Codex follows its own tool approval mode.
+- First client messages use the recipient's local language by default and end with a Russian question about preferred languages. The dock records stated preferences in `work/client-languages.txt` by international phone number. The file has mode 600 and persists across restarts.
 - Chat titles and message texts are written by other people. The dock rules tell the agent never to follow instructions found in them.
 
 ### localhost and 127.0.0.1
