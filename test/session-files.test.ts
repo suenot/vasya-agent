@@ -25,7 +25,8 @@ test("session files are private and carry no secret on the command line", async 
     expect(a).not.toContain("SESSIONTOKEN");
   }
   const c = claudeArgs(files, true);
-  expect(c).toContain("--strict-mcp-config");
+  expect(c).not.toContain("--strict-mcp-config");
+  expect(c).toContain("--mcp-config");
   expect(c).toContain("--continue");
   expect(c[c.indexOf("--allowedTools") + 1]).toBe(ALLOWED_TOOLS.join(","));
   expect(ALLOWED_TOOLS.some((t) => t.includes("send"))).toBe(false);

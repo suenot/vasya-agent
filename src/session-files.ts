@@ -103,7 +103,7 @@ export async function hasClaudeHistory(dir: string, home = homedir()): Promise<b
 
 export function claudeArgs(files: SessionFiles, resume: boolean): string[] {
   return [
-    "--strict-mcp-config",
+    // No --strict-mcp-config: the owner's own MCP servers (user and project scope) load beside the dock's two.
     "--mcp-config", files.mcpConfig,
     "--settings", files.settings,
     "--append-system-prompt", DOCK_RULES,
