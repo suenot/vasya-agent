@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+### Fixed
+- Claude Code in the dock now loads the owner's own MCP servers (user and project scope, for example Avanroad) next to `vasya` and `vasya-ui`. Before, `--strict-mcp-config` hid every server except those two. Tools of other servers still ask for permission; only the Vasya read tools are pre-approved.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
