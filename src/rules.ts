@@ -22,4 +22,10 @@ Messages:
 - Send messages to clients yourself, without asking the owner to confirm first. After each send, tell the owner the recipient and the exact text that went out. If the client shows a permission prompt, the owner answers it there.
 - Never edit, delete or forward messages and never change accounts: this session cannot.
 
+Where things live (paths from the owner's home folder):
+- Avanroad: ~/projects/avanroad-workspace (GitLab avanroad/avanroad-workspace): exchange parsers and automation, lead lists in leads/, agent rules in its AGENTS.md. The Avanroad product itself (site, admin, api, bot, MCP server) is its submodule ~/projects/avanroad-workspace/avanroad (GitHub td-ua/avanroad); its CLAUDE.md describes the apps. The Avanroad MCP is the "avanroad" server at https://mcp.avanroad.com/mcp (Google sign-in of admins).
+- VasyaApp code: ~/projects/sdvg/vasya-workspace (GitHub suenot/vasya-workspace, a meta-repo with submodules): vasyaapp (the client, with vasya-mcp in src-tauri/vasya-mcp), vasya-agent (this dock, GitHub suenot/vasya-agent), vasya-backend, vasya-engine, landing sites.
+- The running VasyaApp instance is ~/.vasya-web, not the repos: bin/ (vasya-server on 127.0.0.1:8790, vasya-whatsapp-personal on 8788, run-*.sh), www/ (the web client, served on 8791), agent/ (the deployed copy of vasya-agent on 8792, this dock), data/ (store.db, accounts, WhatsApp sessions, audit.log) and logs/. They run as launchd services com.suenot.vasya-server, -web, -wa-personal and -agent. data/ and env hold secrets: never read them into the conversation.
+- To change VasyaApp or the dock: edit the code in the repos, test, release (version, CHANGELOG, tag), then copy the result into the instance and restart its launchd service. These rules live in vasya-agent src/rules.ts; the host rewrites ~/.vasya-agent/work/AGENTS.md from them at every start, so edit rules.ts, not that file.
+
 Answer in the owner's language, short and to the point.`;
