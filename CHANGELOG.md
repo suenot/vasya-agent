@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-18
+
+### Added
+- Dock rules now say where things live: the Avanroad workspace and product repos, the VasyaApp repos, and the running VasyaApp instance in `~/.vasya-web` (services, ports, what is secret), plus how a change goes from the repos to the instance. Claude Code and Codex both get it, so the agent no longer has to search for them.
+
 ## [0.3.1] - 2026-12-18
 
 ### Fixed
