@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- Owner policy for agent access (`GET` and `PUT /api/v1/policy`, `~/.vasya-agent/policy.json`): which agents may start (Claude Code, Codex), read only or read and send, an optional account allowlist, and the session key lifetime (1 hour to 7 days). New sessions get a key that matches it; a change that narrows the rules closes the live sessions it breaks, and `/api/v1/status` shows the policy and which agents are enabled.
+
 ### Changed
 - README: the dock opens from the Agent tab on the right edge of VasyaApp (1.3.0), not the sidebar button.
 
