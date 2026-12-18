@@ -12,9 +12,12 @@ import {
   workDir,
   writeSessionFiles,
 } from "./session-files.ts";
+import { type PolicyStore, scopesFor } from "./policy.ts";
 import { createAgentKey, revokeAgentKey } from "./vasya.ts";
 
 export class PresetUnavailableError extends Error {}
+/** The owner switched this agent off in the policy. */
+export class PresetDisabledError extends Error {}
 export class AgentKeyError extends Error {}
 
 /** The spawned CLI gets a plain environment; its login shell rebuilds the owner's own. */
@@ -28,15 +31,21 @@ export function baseEnv(src: Record<string, string | undefined> = process.env): 
   return env;
 }
 
-export function realLauncher(cfg: Config, detector: Detector) {
+export function realLauncher(cfg: Config, detector: Detector, policy: PolicyStore) {
   return (preset: PresetId, ownerToken: string) =>
     async (id: string): Promise<Launch> => {
+      const rules = policy.get();
+      if (!rules.presets[preset]) throw new PresetDisabledError(preset + " is switched off in the policy");
       const bin = (await detector.presets())[preset];
       if (!bin) throw new PresetUnavailableError(preset + " is not installed");
       const sessionToken = randomToken();
       let key;
       try {
-        key = await createAgentKey(cfg.apiUrl, ownerToken, "vasya-agent " + preset + " " + id);
+        key = await createAgentKey(cfg.apiUrl, ownerToken, "vasya-agent " + preset + " " + id, {
+          scopes: scopesFor(rules.level),
+          accountIds: rules.accountIds,
+          ttlSecs: rules.ttlHours * 3600,
+        });
       } catch (e) {
         throw new AgentKeyError(String((e as Error)?.message ?? e));
       }

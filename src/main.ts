@@ -4,6 +4,7 @@ import { loadConfig } from "./config.ts";
 import { Detector } from "./detect.ts";
 import { realLauncher } from "./launcher.ts";
 import { OwnerAuth } from "./owner.ts";
+import { PolicyStore } from "./policy.ts";
 import { createServer } from "./server.ts";
 import { prepareHome } from "./session-files.ts";
 import { VERSION } from "./version.ts";
@@ -12,10 +13,13 @@ const cfg = loadConfig();
 await prepareHome(cfg);
 const detector = new Detector(cfg.shell);
 const owner = new OwnerAuth(cfg.apiUrl);
+const policy = new PolicyStore(cfg.home);
+await policy.load();
 const app = createServer({
   cfg,
   verifyOwner: (t) => owner.verify(t),
-  launcher: realLauncher(cfg, detector),
+  launcher: realLauncher(cfg, detector, policy),
+  policy,
   presets: () => detector.presets(),
 });
 const server = Bun.serve({ hostname: cfg.host, port: cfg.port, fetch: app.fetch, websocket: app.websocket, idleTimeout: 120 });

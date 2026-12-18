@@ -55,7 +55,7 @@ The terminal is a shell on your computer, so every route is closed to anyone but
 - Listens on 127.0.0.1 only and rejects requests whose Host is not a loopback name (DNS rebinding).
 - Browser routes need an Origin from `VASYA_AGENT_ORIGINS`, reject `Sec-Fetch-Site: cross-site`, and need your vasya-server owner token, which vasya-agent checks against vasya-server. Agent keys (`vk_`) are refused there.
 - The WebSocket checks Host and Origin, then takes a one-use ticket that lives 30 s, issued over the checked HTTP route.
-- Each session gets its own vasya-server agent key with these scopes only: `accounts:read`, `chats:read`, `messages:read`, `messages:send`, `folders:read`, valid 12 hours. Edit, delete, forward, folders and account changes are out of reach; Claude Code also has those tools hidden. The key is revoked when the session ends. vasya-server keeps revoked keys in its list, marked revoked.
+- Each session gets its own vasya-server agent key. By default its scopes are `accounts:read`, `chats:read`, `messages:read`, `messages:send`, `folders:read`, valid 12 hours, for every account; the owner's policy (below) can drop `messages:send`, limit the accounts and change the lifetime. Edit, delete, forward, folders and account changes are out of reach; Claude Code also has those tools hidden. The key is revoked when the session ends. vasya-server keeps revoked keys in its list, marked revoked.
 - Secrets live in `sessions/<id>/session.json` (mode 600) and reach the MCP servers through that file, never through the command line or the prompt. The folder is wiped at start, so nothing outlives a crash.
 - Before sending, the dock shows the exact recipient and text and waits for the owner to reply `отправь`. Claude Code also asks in its permission prompt. Codex follows its own tool approval mode.
 - First client messages use the recipient's local language by default and end with a Russian question about preferred languages. The dock records stated preferences in `work/client-languages.txt` by international phone number. The file has mode 600 and persists across restarts.
@@ -78,6 +78,7 @@ Browser routes (Origin, owner token as `Authorization: Bearer`):
 | `POST /api/v1/terminal/sessions` | A new session. |
 | `DELETE /api/v1/terminal/sessions/:id` | Ends a session and revokes its key. |
 | `POST /api/v1/terminal/tickets` | A one-use ticket for the WebSocket. |
+| `GET /api/v1/policy`, `PUT /api/v1/policy` | The owner's access policy: `{presets: {claude, codex}, level: "read" \| "send", accountIds: [..] \| null, ttlHours: 1 \| 4 \| 12 \| 24 \| 72 \| 168}`. Kept in `~/.vasya-agent/policy.json` (mode 600). A change that narrows the rules closes the live sessions it breaks. |
 | `PUT /api/v1/focus` | What is on screen now. |
 | `GET /api/v1/ui/stream` | SSE stream of UI commands for the page. |
 | `GET /terminal` | WebSocket. The first message is `{"op": "auth", "ticket": "..."}` within 2 s; then terminal bytes both ways and `{"op": "resize", "cols", "rows"}`. Close codes: 4401 bad or late ticket, 4408 client too slow, 4409 another tab took the session. |
