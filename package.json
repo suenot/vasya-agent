@@ -1,6 +1,6 @@
 {
   "name": "vasya-agent",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Runs the owner's Claude Code or Codex beside VasyaApp: a loopback terminal host, the screen focus, UI commands and the vasya-ui MCP server.",
   "type": "module",
   "license": "Unlicense",
