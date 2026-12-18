@@ -4,8 +4,9 @@ import type { Config } from "./config.ts";
 import { PRESETS, type PresetId } from "./detect.ts";
 import { FocusStore, parseFocus } from "./focus.ts";
 import { bearer, corsHeaders, hostIsLoopback, originAllowed, sameToken } from "./guards.ts";
-import { AgentKeyError, PresetUnavailableError } from "./launcher.ts";
+import { AgentKeyError, PresetDisabledError, PresetUnavailableError } from "./launcher.ts";
 import { UpstreamError } from "./owner.ts";
+import { parsePolicy, PolicyStore } from "./policy.ts";
 import { type Launch, type Session, SessionLimitError, SessionManager, type Viewer } from "./sessions.ts";
 import { parseCommand, UiBus } from "./ui-bus.ts";
 import { VERSION } from "./version.ts";
@@ -15,6 +16,7 @@ export interface Deps {
   verifyOwner(token: string | null): Promise<boolean>;
   launcher(preset: PresetId, ownerToken: string): (id: string) => Promise<Launch>;
   presets(): Promise<Record<PresetId, string | null>>;
+  policy?: PolicyStore;
   sessions?: SessionManager;
   focus?: FocusStore;
   bus?: UiBus;
@@ -45,6 +47,7 @@ const isPreset = (v: unknown): v is PresetId => v === "claude" || v === "codex";
 
 export function createServer(deps: Deps) {
   const { cfg } = deps;
+  const policy = deps.policy ?? new PolicyStore(cfg.home);
   const sessions = deps.sessions ?? new SessionManager(cfg.maxSessions);
   const focus = deps.focus ?? new FocusStore();
   const bus = deps.bus ?? new UiBus();
@@ -78,7 +81,8 @@ export function createServer(deps: Deps) {
     const found = await deps.presets();
     return {
       version: VERSION,
-      presets: PRESETS.map((p) => ({ ...p, available: !!found[p.id] })),
+      presets: PRESETS.map((p) => ({ ...p, available: !!found[p.id], enabled: policy.get().presets[p.id] })),
+      policy: policy.get(),
       sessions: sessions.list().map((s) => s.info()),
       uiViewers: bus.viewers,
       focus: focus.read().state,
@@ -92,6 +96,7 @@ export function createServer(deps: Deps) {
     } catch (e) {
       if (e instanceof SessionLimitError) return json(429, { error: "too_many_sessions" }, cors);
       if (e instanceof PresetUnavailableError) return json(409, { error: "preset_unavailable" }, cors);
+      if (e instanceof PresetDisabledError) return json(403, { error: "preset_disabled" }, cors);
       if (e instanceof AgentKeyError) return json(502, { error: "agent_key_failed" }, cors);
       throw e;
     }
@@ -186,6 +191,20 @@ export function createServer(deps: Deps) {
     const cors = corsHeaders(auth.origin);
     try {
       if (path === "/api/v1/status" && method === "GET") return json(200, await status(), cors);
+
+      if (path === "/api/v1/policy" && method === "GET") return json(200, policy.get(), cors);
+
+      if (path === "/api/v1/policy" && method === "PUT") {
+        const p = parsePolicy(await readJson(req));
+        if (!p) return json(400, { error: "bad_policy" }, cors);
+        const before = policy.get();
+        await policy.set(p);
+        // A session keeps the key it started with: close the live ones that now break the rules (the key is revoked
+        // on close, and the dock starts a fresh session under the new rules).
+        const widened = before.level !== p.level || JSON.stringify(before.accountIds) !== JSON.stringify(p.accountIds);
+        for (const s of sessions.live()) if (widened || !p.presets[s.preset]) await sessions.remove(s.id);
+        return json(200, policy.get(), cors);
+      }
 
       if (path === "/api/v1/focus" && method === "PUT") {
         const f = parseFocus(await readJson(req));

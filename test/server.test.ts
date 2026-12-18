@@ -132,6 +132,40 @@ describe("terminal", () => {
   });
 });
 
+describe("policy", () => {
+  test("defaults, update, status mirrors it", async () => {
+    const d = (await (await browser("/api/v1/policy")).json()) as any;
+    expect(d.level).toBe("send");
+    expect(d.presets).toEqual({ claude: true, codex: true });
+    const next = { presets: { claude: true, codex: false }, level: "send", accountIds: null, ttlHours: 12 };
+    const r = await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify(next) });
+    expect(r.status).toBe(200);
+    const s = (await (await browser("/api/v1/status")).json()) as any;
+    expect(s.policy.presets.codex).toBe(false);
+    expect(s.presets.find((p: any) => p.id === "codex").enabled).toBe(false);
+    expect(s.presets.find((p: any) => p.id === "claude").enabled).toBe(true);
+  });
+  test("bad body is refused, agent keys and other origins too", async () => {
+    expect((await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify({ level: "root" }) })).status).toBe(400);
+    expect((await browser("/api/v1/policy", {}, "vk_x")).status).toBe(401);
+    expect((await browser("/api/v1/policy", { headers: { origin: "http://evil.test" } })).status).toBe(403);
+  });
+  test("a narrower level closes live sessions; switching an agent off closes its sessions", async () => {
+    const wide = { presets: { claude: true, codex: true }, level: "send", accountIds: null, ttlHours: 12 };
+    await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify(wide) });
+    await browser("/api/v1/terminal/ensure", { method: "POST", body: "{}" });
+    const live = async () => ((await (await browser("/api/v1/status")).json()) as any).sessions.filter((x: any) => x.alive).length;
+    expect(await live()).toBeGreaterThan(0);
+    await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify({ ...wide, level: "read" }) });
+    expect(await live()).toBe(0);
+    await browser("/api/v1/terminal/ensure", { method: "POST", body: "{}" });
+    expect(await live()).toBeGreaterThan(0);
+    await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify({ ...wide, level: "read", presets: { claude: false, codex: true } }) });
+    expect(await live()).toBe(0);
+    await browser("/api/v1/policy", { method: "PUT", body: JSON.stringify(wide) });
+  });
+});
+
 describe("focus and ui commands", () => {
   test("agent routes need a live session token and no Origin", async () => {
     await browser("/api/v1/terminal/ensure", { method: "POST", body: "{}" });
