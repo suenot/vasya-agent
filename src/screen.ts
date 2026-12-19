@@ -28,6 +28,10 @@ export function describeFocus(r: FocusRead): string {
     "Screen: " + (r.state === "fresh" ? "current" : "stale, last seen " + r.ageSec + " s ago (the app is hidden or closed)"),
   ];
   if (f.accountId) lines.push("Account: " + clean(f.accountLabel ?? f.accountId, 80) + " (accountId " + f.accountId + ", " + (f.provider ?? "telegram") + ")");
+  if (f.pageId) {
+    lines.push('Page: "' + clean(f.pageTitle ?? f.pageId, 120) + '" (pageId ' + f.pageId + "), shown instead of the chats; edit it with vasya-ui page_write");
+    return lines.join("\n");
+  }
   if (f.chatId !== null || f.providerChatId) {
     const ids = [f.chatId !== null ? "chatId " + f.chatId : null, f.providerChatId ? "providerChatId " + clean(f.providerChatId, 120) : null]
       .filter(Boolean)

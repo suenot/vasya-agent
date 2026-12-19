@@ -11,6 +11,8 @@ export interface Config {
   apiUrl: string;
   /** State folder: sessions/ (configs, 700) and work/ (the agent's working dir). */
   home: string;
+  /** Pages the agent draws for the rail: <pagesDir>/<id>.html. */
+  pagesDir: string;
   /** vasya-mcp entry (dist/index.js). Without it the session gets only vasya-ui. */
   mcpEntry?: string;
   /** The Bun binary running this process, reused for the MCP servers and the hook. */
@@ -30,12 +32,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const home = env.VASYA_AGENT_HOME ?? join(homedir(), ".vasya-agent");
   return {
     host: "127.0.0.1",
     port,
     origins,
     apiUrl: (env.VASYA_API_URL ?? "http://127.0.0.1:8790").replace(/\/+$/, ""),
-    home: env.VASYA_AGENT_HOME ?? join(homedir(), ".vasya-agent"),
+    home,
+    pagesDir: env.VASYA_AGENT_PAGES ? resolve(env.VASYA_AGENT_PAGES) : join(home, "pages"),
     mcpEntry: env.VASYA_MCP_ENTRY ? resolve(env.VASYA_MCP_ENTRY) : undefined,
     runtime: process.execPath,
     srcDir: import.meta.dir,

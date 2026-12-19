@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Added
+- **Pages in VasyaApp's left rail, drawn by the agent.** The agent writes an HTML page (a dashboard, a list of who waits for an answer, a chart) with the new `vasya-ui` tools `page_write`, `page_list`, `page_delete` and `page_show`, or edits the file in `~/.vasya-agent/pages` directly. The dock watches the folder and sends the page list over the UI stream, so an open page changes the moment the file does: no reload, no rebuild. A page's `<title>`, `vasya:icon` and `vasya:group` meta tags name it, give its rail tile and put it into the rail folder of an account. New routes: `GET /api/v1/pages`, `GET /api/v1/pages/:id` for the app, `GET`, `PUT` and `DELETE /api/v1/agent/pages` for the session.
+- The screen focus can name an open page (`pageId`, `pageTitle`), so "this page" means the page on screen; the `[Vasya screen]` line and `vasya-ui screen` say so. Dock rules tell the agent it can draw pages.
+
 ## [0.3.2] - 2026-12-18
 
 ### Added
