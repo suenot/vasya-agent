@@ -6,6 +6,7 @@ import { FocusStore, parseFocus } from "./focus.ts";
 import { bearer, corsHeaders, hostIsLoopback, originAllowed, sameToken } from "./guards.ts";
 import { AgentKeyError, PresetDisabledError, PresetUnavailableError } from "./launcher.ts";
 import { UpstreamError } from "./owner.ts";
+import { MAX_PAGE_BYTES, PAGE_ID, PagesStore } from "./pages.ts";
 import { parsePolicy, PolicyStore } from "./policy.ts";
 import { type Launch, type Session, SessionLimitError, SessionManager, type Viewer } from "./sessions.ts";
 import { parseCommand, UiBus } from "./ui-bus.ts";
@@ -20,6 +21,7 @@ export interface Deps {
   sessions?: SessionManager;
   focus?: FocusStore;
   bus?: UiBus;
+  pages?: PagesStore;
 }
 
 interface WsData {
@@ -37,9 +39,9 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
   });
 }
 
-async function readJson(req: Request): Promise<unknown> {
+async function readJson(req: Request, max = MAX_BODY): Promise<unknown> {
   const text = await req.text();
-  if (text.length > MAX_BODY) throw new RangeError("body too large");
+  if (text.length > max) throw new RangeError("body too large");
   return text ? JSON.parse(text) : {};
 }
 
@@ -51,6 +53,7 @@ export function createServer(deps: Deps) {
   const sessions = deps.sessions ?? new SessionManager(cfg.maxSessions);
   const focus = deps.focus ?? new FocusStore();
   const bus = deps.bus ?? new UiBus();
+  const pages = deps.pages ?? new PagesStore(cfg.pagesDir);
 
   /** Browser routes: loopback Host, exact Origin, not cross-site, the owner's vasya session token. */
   async function browser(req: Request): Promise<{ origin: string; token: string } | Response> {
@@ -118,6 +121,7 @@ export function createServer(deps: Deps) {
         };
         off = bus.subscribe(send);
         send("hello", { version: VERSION });
+        void pages.list().then((list) => send("pages", { pages: list }));
         ping = setInterval(() => {
           try {
             ctrl.enqueue(enc.encode(": ping\n\n"));
@@ -176,6 +180,33 @@ export function createServer(deps: Deps) {
       return json(200, await bus.dispatch(cmd, focus));
     }
 
+    // The agent's pages: list, write, delete (the session's MCP server).
+    if (path === "/api/v1/agent/pages" && method === "GET") {
+      const s = agent(req);
+      return s instanceof Response ? s : json(200, { dir: pages.dir, pages: await pages.list() });
+    }
+    const agentPage = /^\/api\/v1\/agent\/pages\/([^/]+)$/.exec(path);
+    if (agentPage && (method === "PUT" || method === "DELETE")) {
+      const s = agent(req);
+      if (s instanceof Response) return s;
+      const id = agentPage[1]!;
+      if (!PAGE_ID.test(id)) return json(400, { error: "bad_page_id" });
+      if (method === "DELETE") return (await pages.remove(id)) ? json(204, null) : json(404, { error: "no_page" });
+      let body: { html?: unknown };
+      try {
+        body = (await readJson(req, MAX_PAGE_BYTES + 1024)) as { html?: unknown };
+      } catch {
+        return json(400, { error: "bad_body" });
+      }
+      if (typeof body?.html !== "string" || !body.html.trim()) return json(400, { error: "bad_html" });
+      try {
+        return json(200, { page: await pages.write(id, body.html), path: pages.path(id) });
+      } catch (e) {
+        if (e instanceof RangeError) return json(413, { error: e.message.replace(/ /g, "_") });
+        throw e;
+      }
+    }
+
     if (method === "OPTIONS") {
       const origin = req.headers.get("origin");
       if (!hostIsLoopback(req.headers.get("host"), cfg.port) || !originAllowed(origin, cfg.origins)) {
@@ -214,6 +245,13 @@ export function createServer(deps: Deps) {
       }
 
       if (path === "/api/v1/ui/stream" && method === "GET") return stream(req, server, cors);
+
+      if (path === "/api/v1/pages" && method === "GET") return json(200, { pages: await pages.list() }, cors);
+      const page = /^\/api\/v1\/pages\/([^/]+)$/.exec(path);
+      if (page && method === "GET") {
+        const found = await pages.read(page[1]!);
+        return found ? json(200, { page: found.meta, html: found.html }, { ...cors, "cache-control": "no-store" }) : json(404, { error: "no_page" }, cors);
+      }
 
       if (path === "/api/v1/terminal/ensure" && method === "POST") {
         const body = (await readJson(req)) as { preset?: unknown };
@@ -296,5 +334,5 @@ export function createServer(deps: Deps) {
     },
   };
 
-  return { fetch, websocket, sessions, focus, bus };
+  return { fetch, websocket, sessions, focus, bus, pages };
 }
