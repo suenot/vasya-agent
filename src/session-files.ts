@@ -26,6 +26,10 @@ export const ALLOWED_TOOLS = [
   "mcp__vasya-ui__screen",
   "mcp__vasya-ui__open_chat",
   "mcp__vasya-ui__switch_account",
+  "mcp__vasya-ui__page_list",
+  "mcp__vasya-ui__page_write",
+  "mcp__vasya-ui__page_delete",
+  "mcp__vasya-ui__page_show",
   ...[
     "list_accounts", "list_chats", "get_contacts", "get_messages", "search_messages", "search_all_messages",
     "global_search", "get_forum_topics", "list_folders", "get_tabs", "list_providers", "list_provider_accounts",

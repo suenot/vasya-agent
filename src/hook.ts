@@ -11,7 +11,9 @@ export function screenLine(r: FocusRead): string | null {
   const f = r.focus;
   if (r.state !== "fresh" || !f || !f.accountId) return null;
   const parts = ["[Vasya screen] account " + clean(f.accountLabel ?? f.accountId, 40) + " (" + (f.provider ?? "telegram") + ", accountId " + f.accountId + ")"];
-  if (f.chatId !== null || f.providerChatId) {
+  if (f.pageId) {
+    parts.push('page "' + clean(f.pageTitle ?? f.pageId, 60) + '" (pageId ' + f.pageId + ") open instead of the chats, this is what the owner means by this page; change it with vasya-ui page_write");
+  } else if (f.chatId !== null || f.providerChatId) {
     parts.push('chat "' + clean(f.chatTitle ?? "?", 60) + '"' + (f.chatId !== null ? " (chatId " + f.chatId + ")" : ""));
     if (f.topicId !== null) parts.push('topic "' + clean(f.topicTitle ?? "?", 40) + '"');
     parts.push("this is what the owner means by this chat; read it with vasya-ui screen");

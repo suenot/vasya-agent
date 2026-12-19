@@ -15,8 +15,13 @@ export interface Focus {
   chatTitle: string | null;
   topicId: number | null;
   topicTitle: string | null;
+  /** An agent page shown instead of the chat list and chat (vasya-agent 0.4.0). */
+  pageId: string | null;
+  pageTitle: string | null;
   visible: boolean;
 }
+
+import { PAGE_ID } from "./pages.ts";
 
 export type FocusState = "fresh" | "stale" | "none";
 export const FRESH_MS = 10 * 60_000;
@@ -42,6 +47,8 @@ export function parseFocus(body: unknown): Focus | null {
     chatTitle: str(b.chatTitle, 200),
     topicId: int(b.topicId),
     topicTitle: str(b.topicTitle, 200),
+    pageId: typeof b.pageId === "string" && PAGE_ID.test(b.pageId) ? b.pageId : null,
+    pageTitle: str(b.pageTitle, 200),
     visible: b.visible,
   };
 }
