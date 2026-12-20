@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+### Added
+- **Session keys without a time limit.** The policy's `ttlHours` can be `null`: the agent key of a session then never expires (it is still revoked when the session ends). Needed for long-running sessions that the owner does not want cut off mid-work.
+
+### Changed
+- **No time limit is the default.** A fresh policy gives session keys no expiry (it was 12 hours). A `policy.json` that already holds a number keeps it; pick "no time limit" in VasyaApp's Settings > AI agents to change it. Needs vasyaapp 1.17.0 to offer the choice.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

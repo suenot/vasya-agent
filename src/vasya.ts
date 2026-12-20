@@ -5,7 +5,8 @@ export interface KeyRequest {
   scopes: string[];
   /** Null: every account of the owner. */
   accountIds: string[] | null;
-  ttlSecs: number;
+  /** Null: the key never expires. */
+  ttlSecs: number | null;
 }
 
 export interface AgentKey {

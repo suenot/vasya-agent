@@ -12,18 +12,18 @@ export interface Policy {
   level: Level;
   /** Account ids a session key may reach; null means every account. */
   accountIds: string[] | null;
-  /** How long a session's agent key lives. */
-  ttlHours: number;
+  /** How long a session's agent key lives, in hours; null means it never expires. */
+  ttlHours: number | null;
 }
 
 export const DEFAULT_POLICY: Policy = {
   presets: { claude: true, codex: true },
   level: "send",
   accountIds: null,
-  ttlHours: 12,
+  ttlHours: null,
 };
 
-export const TTL_CHOICES = [1, 4, 12, 24, 72, 168] as const;
+export const TTL_CHOICES = [1, 4, 12, 24, 72, 168, null] as const;
 
 const READ_SCOPES = ["accounts:read", "chats:read", "messages:read", "folders:read"] as const;
 
@@ -44,8 +44,8 @@ export function parsePolicy(v: unknown): Policy | null {
     if (!o.accountIds.every((a) => typeof a === "string" && ACCOUNT_ID.test(a))) return null;
     accountIds = [...new Set(o.accountIds as string[])];
   }
-  if (typeof o.ttlHours !== "number" || !(TTL_CHOICES as readonly number[]).includes(o.ttlHours)) return null;
-  return { presets: { claude: p.claude, codex: p.codex }, level: o.level, accountIds, ttlHours: o.ttlHours };
+  if (!(TTL_CHOICES as readonly (number | null)[]).includes(o.ttlHours as number | null)) return null;
+  return { presets: { claude: p.claude, codex: p.codex }, level: o.level, accountIds, ttlHours: o.ttlHours as number | null };
 }
 
 export class PolicyStore {
