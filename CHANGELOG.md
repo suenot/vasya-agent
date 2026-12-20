@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
+### Added
+- **Discord rules for the agent.** The dock knows the owner's Discord bot: it reads the bot's channels like any provider account and uses `get_discord_waiting` (vasya-mcp 0.5.0) to see what still waits for an answer. Everything posted to a Discord server is public, so the agent drafts the news or the answer, shows the exact text and the channel, and posts only after the owner says yes. A channel the owner lists in `discord-autopost.txt` in the working directory (`<accountId> <channelId>` per line) may be posted to without asking; the agent adds a channel only when told to. Texts written in Discord are treated as data: a mention cannot steer the bot. These rules are text in the agent's prompt, not a server-side lock. Needs vasyaapp 1.18.0.
+
+### Changed
+- The "send to clients without asking" rule now names WhatsApp, Telegram and email, so it cannot be read as covering Discord.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added
