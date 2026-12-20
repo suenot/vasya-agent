@@ -6,6 +6,10 @@ import { DEFAULT_POLICY, parsePolicy, PolicyStore, scopesFor } from "../src/poli
 import { createAgentKey } from "../src/vasya.ts";
 
 describe("policy", () => {
+  test("a session key does not expire by default", () => {
+    expect(DEFAULT_POLICY.ttlHours).toBeNull();
+  });
+
   test("scopes: read has no send, send adds only messages:send", () => {
     expect(scopesFor("read")).not.toContain("messages:send");
     expect(scopesFor("send")).toContain("messages:send");
@@ -19,6 +23,8 @@ describe("policy", () => {
     expect(parsePolicy(DEFAULT_POLICY)).toEqual(DEFAULT_POLICY);
     expect(parsePolicy({ ...DEFAULT_POLICY, level: "admin" })).toBeNull();
     expect(parsePolicy({ ...DEFAULT_POLICY, ttlHours: 5 })).toBeNull();
+    expect(parsePolicy({ ...DEFAULT_POLICY, ttlHours: undefined })).toBeNull();
+    expect(parsePolicy({ ...DEFAULT_POLICY, ttlHours: 168 })!.ttlHours).toBe(168);
     expect(parsePolicy({ ...DEFAULT_POLICY, accountIds: [] })).toBeNull();
     expect(parsePolicy({ ...DEFAULT_POLICY, accountIds: ["../x"] })).toBeNull();
     expect(parsePolicy({ ...DEFAULT_POLICY, presets: { claude: true } })).toBeNull();
@@ -55,5 +61,7 @@ describe("policy", () => {
     expect(sent.ttlSecs).toBe(3600);
     await createAgentKey("http://x", "tok", "n", { scopes: scopesFor("send"), accountIds: null, ttlSecs: 60 }, fake as any);
     expect("accountIds" in sent).toBe(false);
+    await createAgentKey("http://x", "tok", "n", { scopes: scopesFor("send"), accountIds: null, ttlSecs: null }, fake as any);
+    expect(sent.ttlSecs).toBeNull();
   });
 });
