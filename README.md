@@ -1,6 +1,6 @@
 # vasya-agent
 
-Runs your own Claude Code or Codex beside [VasyaApp](https://github.com/suenot/vasyaapp), the messenger client for Telegram, WhatsApp and email. The web app opens it in a terminal panel on the right (the agent dock). The agent sees which account, chat and forum topic are open on your screen, can open a chat or switch the account in that window, reads your chats through the Vasya MCP tools, and draws pages (dashboards, task lists, charts) that appear in VasyaApp's left rail and update live.
+Runs your own Claude Code or Codex beside [VasyaApp](https://github.com/suenot/vasyaapp), the messenger client for Telegram, WhatsApp, email and Discord. The web app opens it in a terminal panel on the right (the agent dock). The agent sees which account, chat and forum topic are open on your screen, can open a chat or switch the account in that window, reads your chats through the Vasya MCP tools, and draws pages (dashboards, task lists, charts) that appear in VasyaApp's left rail and update live.
 
 Bring your own agent: vasya-agent starts the CLI you already have installed and signed in. It sells no model calls and sends nothing to any server other than your own vasya-server.
 
