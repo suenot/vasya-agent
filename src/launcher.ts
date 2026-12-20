@@ -44,7 +44,7 @@ export function realLauncher(cfg: Config, detector: Detector, policy: PolicyStor
         key = await createAgentKey(cfg.apiUrl, ownerToken, "vasya-agent " + preset + " " + id, {
           scopes: scopesFor(rules.level),
           accountIds: rules.accountIds,
-          ttlSecs: rules.ttlHours * 3600,
+          ttlSecs: rules.ttlHours === null ? null : rules.ttlHours * 3600,
         });
       } catch (e) {
         throw new AgentKeyError(String((e as Error)?.message ?? e));
