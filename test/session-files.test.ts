@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, statSync, readFileSync } from "node:fs";
+import { mkdtempSync, statSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/config.ts";
+import { DOCK_RULES, privateRulesPath } from "../src/rules.ts";
 import { ALLOWED_TOOLS, claudeArgs, codexArgs, loginShellArgv, prepareHome, writeSessionFiles } from "../src/session-files.ts";
 
 test("session files are private and carry no secret on the command line", async () => {
@@ -31,4 +32,26 @@ test("session files are private and carry no secret on the command line", async 
   expect(c[c.indexOf("--allowedTools") + 1]).toBe(ALLOWED_TOOLS.join(","));
   expect(ALLOWED_TOOLS.some((t) => t.includes("send"))).toBe(false);
   expect(loginShellArgv("/bin/zsh", "/bin/claude", ["--x"])).toEqual(["/bin/zsh", "-l", "-i", "-c", 'exec "$0" "$@"', "/bin/claude", "--x"]);
+});
+
+test("the owner's private rules reach both agents from the state folder", async () => {
+  const cfg = loadConfig({ VASYA_AGENT_HOME: mkdtempSync(join(tmpdir(), "va-")) });
+  const secrets = { agentUrl: "u", sessionToken: "t", apiUrl: "a", agentKey: null, mcpEntry: null };
+  const agents = join(cfg.home, "work", "AGENTS.md");
+  const rulesOf = (argv: string[]) => argv[argv.indexOf("--append-system-prompt") + 1];
+  await prepareHome(cfg);
+  expect(rulesOf(claudeArgs(await writeSessionFiles(cfg, "s1", secrets), false))).toBe(DOCK_RULES);
+
+  // Written while the host runs: the next session gets it, no restart.
+  writeFileSync(privateRulesPath(cfg), "- Work goes through WhatsApp account +995 500 00 00 00.\n", { mode: 0o600 });
+  const rules = rulesOf(claudeArgs(await writeSessionFiles(cfg, "s2", secrets), false));
+  expect(rules).toStartWith(DOCK_RULES);
+  expect(rules).toContain("+995 500 00 00 00");
+  expect(readFileSync(agents, "utf8")).toContain("+995 500 00 00 00");
+  expect(statSync(agents).mode & 0o777).toBe(0o600);
+});
+
+test("the public rules hold no phone number", () => {
+  const withoutTheExample = DOCK_RULES.replace("+37412345678: Armenian", "");
+  expect(withoutTheExample).not.toMatch(/\+\d[\d\s()-]{8,}\d/);
 });

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Added
+- **Private rules of the owner.** Rules that name a phone number or an account go into `~/.vasya-agent/private-rules.md` instead of this public repository. The host adds them to the dock rules for Claude Code and Codex when a session starts, so an edit needs no restart. Without the file the dock works as before.
+
+### Changed
+- The rule about the WhatsApp account for Avanroad work takes the account from the private rules. If none is named there, the agent asks before sending.
+- `work/AGENTS.md` is refreshed at every session start (it was only at host start) and always has mode 600.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

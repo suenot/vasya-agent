@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Config } from "./config.ts";
-import { DOCK_RULES } from "./rules.ts";
+import { dockRules } from "./rules.ts";
 
 /** Everything secret for one session, read by mcp.ts, mcp-env.ts and hook.ts. */
 export interface SessionSecrets {
@@ -19,6 +19,8 @@ export interface SessionFiles {
   dir: string;
   mcpConfig: string;
   settings: string;
+  /** The dock rules with the owner's private rules, as read when the session started. */
+  rules: string;
 }
 
 /** Tools the dock may use without a prompt: reading and the UI. Sends still ask. */
@@ -55,6 +57,13 @@ async function writePrivate(path: string, content: string): Promise<void> {
   await chmod(path, 0o600);
 }
 
+/** Codex reads its rules from AGENTS.md in the working dir. */
+async function writeAgentsFile(cfg: Config): Promise<string> {
+  const rules = await dockRules(cfg);
+  await writePrivate(join(workDir(cfg), "AGENTS.md"), "# VasyaApp agent dock\n\n" + rules + "\n");
+  return rules;
+}
+
 export async function prepareHome(cfg: Config): Promise<void> {
   await mkdir(cfg.home, { recursive: true, mode: 0o700 });
   await chmod(cfg.home, 0o700);
@@ -65,7 +74,7 @@ export async function prepareHome(cfg: Config): Promise<void> {
   const clientLanguages = join(workDir(cfg), "client-languages.txt");
   await (await open(clientLanguages, "a", 0o600)).close();
   await chmod(clientLanguages, 0o600);
-  await writeFile(join(workDir(cfg), "AGENTS.md"), "# VasyaApp agent dock\n\n" + DOCK_RULES + "\n");
+  await writeAgentsFile(cfg);
 }
 
 export async function writeSessionFiles(cfg: Config, id: string, secrets: SessionSecrets): Promise<SessionFiles> {
@@ -87,7 +96,7 @@ export async function writeSessionFiles(cfg: Config, id: string, secrets: Sessio
     settings,
     JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: hook, timeout: 5 }] }] } }, null, 2),
   );
-  return { dir, mcpConfig, settings };
+  return { dir, mcpConfig, settings, rules: await writeAgentsFile(cfg) };
 }
 
 export async function removeSessionFiles(cfg: Config, id: string): Promise<void> {
@@ -110,7 +119,7 @@ export function claudeArgs(files: SessionFiles, resume: boolean): string[] {
     // No --strict-mcp-config: the owner's own MCP servers (user and project scope) load beside the dock's two.
     "--mcp-config", files.mcpConfig,
     "--settings", files.settings,
-    "--append-system-prompt", DOCK_RULES,
+    "--append-system-prompt", files.rules,
     "--allowedTools", ALLOWED_TOOLS.join(","),
     "--disallowedTools", DISALLOWED_TOOLS.join(","),
     ...(resume ? ["--continue"] : []),
