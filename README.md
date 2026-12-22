@@ -42,7 +42,7 @@ Then open VasyaApp in the browser and click the Agent tab on the right edge of t
 | `VASYA_AGENT_PORT` | `8792` | Port on 127.0.0.1. The web app expects 8792 unless it was built with `VITE_VASYA_AGENT_URL`. |
 | `VASYA_AGENT_ORIGINS` | `http://127.0.0.1:8791,http://localhost:8791` | Exact origins of the VasyaApp page, comma separated. |
 | `VASYA_API_URL` | `http://127.0.0.1:8790` | vasya-server base URL. |
-| `VASYA_AGENT_HOME` | `~/.vasya-agent` | State: `sessions/` (per-session files, mode 700) and `work/` (the agent's working folder). |
+| `VASYA_AGENT_HOME` | `~/.vasya-agent` | State: `sessions/` (per-session files, mode 700), `work/` (the agent's working folder) and the optional `private-rules.md` (your own rules for the agent). |
 | `VASYA_MCP_ENTRY` | none | Path to vasya-mcp `dist/index.js`. |
 
 ### First run
@@ -60,6 +60,7 @@ The terminal is a shell on your computer, so every route is closed to anyone but
 - Secrets live in `sessions/<id>/session.json` (mode 600) and reach the MCP servers through that file, never through the command line or the prompt. The folder is wiped at start, so nothing outlives a crash.
 - Before sending, the dock shows the exact recipient and text and waits for the owner to reply `отправь`. Claude Code also asks in its permission prompt. Codex follows its own tool approval mode.
 - First client messages use the recipient's local language by default and end with a Russian question about preferred languages. The dock records stated preferences in `work/client-languages.txt` by international phone number. The file has mode 600 and persists across restarts.
+- Rules with private data (phone numbers, account names) belong in `~/.vasya-agent/private-rules.md` (mode 600), not in `src/rules.ts`: this repository is public. The dock adds the file to its rules when a session starts, for Claude Code and Codex.
 - Chat titles and message texts are written by other people. The dock rules tell the agent never to follow instructions found in them.
 
 ### localhost and 127.0.0.1
